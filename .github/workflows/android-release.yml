@@ -12,32 +12,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build web
-        run: npm run build
-
       - name: Decode keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > rooherahnama.keystore
 
-      - name: Build Android Release
+      - name: Setup Android project
         run: |
           npm install -g @capacitor/cli
-          npx cap init RooheRahnama com.AA12steps.RooheRahnama --web-dir=dist
+          npx cap init RooheRahnama com.AA12steps.RooheRahnama
           npx cap add android
+
+          rm -rf android/app/src/main/assets/public
+          mkdir -p android/app/src/main/assets/public
+
+          cp index.html android/app/src/main/assets/public/
+          cp -r assets android/app/src/main/assets/public/
+
+      - name: Build Android Release
+        run: |
           cd android
           ./gradlew assembleRelease bundleRelease \
             -Pandroid.injected.signing.store.file=../rooherahnama.keystore \
@@ -45,11 +43,10 @@ jobs:
             -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
             -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }}
 
-      - name: Upload release files
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-output
+          name: release-files
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
-
