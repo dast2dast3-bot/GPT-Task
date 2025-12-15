@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -18,23 +18,36 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Create package.json
+        run: |
+          echo '{
+            "name": "rooherahnama",
+            "version": "1.0.0",
+            "private": true
+          }' > package.json
+
+      - name: Install Capacitor
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Init Capacitor
+        run: |
+          npx cap init RooheRahnama com.AA12steps.RooheRahnama --web-dir=.
+
       - name: Decode keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > rooherahnama.keystore
 
-      - name: Setup Android project
+      - name: Add Android platform
         run: |
-          npm install -g @capacitor/cli
-          npx cap init RooheRahnama com.AA12steps.RooheRahnama
           npx cap add android
 
-          rm -rf android/app/src/main/assets/public
-          mkdir -p android/app/src/main/assets/public
-
-          cp index.html android/app/src/main/assets/public/
-          cp -r assets android/app/src/main/assets/public/
-
-      - name: Build Android Release
+      - name: Build Release
         run: |
           cd android
           ./gradlew assembleRelease bundleRelease \
